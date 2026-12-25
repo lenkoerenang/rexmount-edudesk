@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Import learners{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+<h1 class="h3 mb-1">Import learners from Excel</h1>
+<p class="text-muted">Keep your existing class lists. Upload a CSV or Excel (.xlsx) file with these columns:
+<code>student_number, first_name, last_name, class</code> and optionally <code>gender, guardian_name, guardian_phone, guardian_email</code>.
+Write the class like <em>Grade 3A</em>. Learners already in the system (same student number) are updated, not duplicated.</p>
+<p><a href="{% url 'import_template' %}">Download a template file</a></p>
+<div class="card shadow-sm"><div class="card-body">
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+  {% include "_field.html" with field=form.file %}
+  <button class="btn btn-primary">Import</button>
+</form>
+{% if result %}
+  <hr>
+  <p><strong>{{ result.created }}</strong> added, <strong>{{ result.updated }}</strong> updated.</p>
+  {% if result.errors %}<div class="alert alert-warning"><strong>Some rows were skipped:</strong><ul class="mb-0">{% for e in result.errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+  <a class="btn btn-outline-primary" href="{% url 'student_list' %}">View learners</a>
+{% endif %}
+</div></div></div></div>
+{% endblock %}

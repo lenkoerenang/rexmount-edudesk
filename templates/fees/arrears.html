@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load money %}
+{% block title %}Arrears{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+  <div><h1 class="h3 mb-0">Arrears {{ year }}</h1><div class="text-muted">Learners who still owe for terms that have started.</div></div>
+  <form class="d-flex gap-2 no-print" method="get">
+    <select class="form-select" name="class" aria-label="Class"><option value="">All classes</option>{% for c in classes %}<option value="{{ c.pk }}" {% if c.pk|stringformat:'s' == class_id %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+    <button class="btn btn-primary">Show</button>
+    <button class="btn btn-outline-secondary text-nowrap" name="export" value="csv">CSV</button>
+    <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Print</button>
+  </form>
+</div>
+<div class="card shadow-sm"><div class="card-body">
+<p><strong>{{ rows|length }}</strong> learner{{ rows|length|pluralize }} owing · total <span class="owing">{{ total|money }}</span></p>
+<div class="table-responsive"><table class="table table-sm table-hover">
+<thead><tr><th>Learner</th><th>Class</th><th>Guardian</th><th>Phone</th><th class="text-end">Charged</th><th class="text-end">Paid</th><th class="text-end">Balance</th><th class="no-print"></th></tr></thead>
+<tbody>{% for s, charged, paid, bal in rows %}
+<tr><td><a href="{% url 'student_detail' s.pk %}">{{ s.full_name }}</a> <span class="text-muted small">{{ s.student_number }}</span></td><td>{{ s.classroom }}</td>
+<td>{{ s.guardian_name }}</td><td>{{ s.guardian_phone }}</td><td class="text-end">{{ charged|money }}</td><td class="text-end">{{ paid|money }}</td><td class="text-end owing">{{ bal|money }}</td>
+<td class="no-print text-end">{% if perms.fees.add_payment %}<a class="btn btn-sm btn-outline-primary" href="{% url 'payment_create_for' s.pk %}">Pay</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="8" class="text-muted">Nobody owes anything. Well done!</td></tr>{% endfor %}</tbody></table></div>
+</div></div>
+{% endblock %}

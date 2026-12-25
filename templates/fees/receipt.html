@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% load money %}
+{% block title %}Receipt {{ p.receipt_number }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3 no-print">
+  <a href="{% url 'student_detail' p.student.pk %}">← Back to {{ p.student.full_name }}</a>
+  <button class="btn btn-primary" onclick="window.print()">Print receipt</button>
+</div>
+<div class="card shadow-sm mx-auto" style="max-width:640px"><div class="card-body p-4">
+  <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+    <div>
+      <h1 class="h4 mb-0">{{ school.name|default:"School" }}</h1>
+      <div class="small text-muted">{{ school.address }}{% if school.phone %} · {{ school.phone }}{% endif %}</div>
+    </div>
+    <div class="text-end text-nowrap ms-3"><div class="fw-bold">RECEIPT</div><div>{{ p.receipt_number }}</div></div>
+  </div>
+  <table class="table table-borderless table-sm mb-3">
+    <tr><th class="w-50">Date paid</th><td>{{ p.paid_on|date:"j F Y" }}</td></tr>
+    <tr><th>Learner</th><td>{{ p.student.full_name }} · {{ p.student.student_number }}</td></tr>
+    <tr><th>Class</th><td>{{ p.student.classroom }}</td></tr>
+    <tr><th>Paid towards</th><td>{{ p.term }}</td></tr>
+    <tr><th>Method</th><td>{{ p.get_method_display }}{% if p.reference %} · Ref {{ p.reference }}{% endif %}</td></tr>
+    {% if p.notes %}<tr><th>Notes</th><td>{{ p.notes }}</td></tr>{% endif %}
+  </table>
+  <div class="d-flex justify-content-between align-items-center p-3 rounded" style="background:#F5F6F8">
+    <span class="fw-semibold">Amount paid</span><span class="h4 mb-0">{{ p.amount|money }}</span>
+  </div>
+  <div class="d-flex justify-content-between mt-2 px-3"><span class="text-muted">Current balance for {{ p.term.year }} (printed {% now "j M Y" %})</span>
+    <span class="{% if balance > 0 %}owing{% elif balance < 0 %}credit{% endif %}">{{ balance|money }}</span></div>
+  <div class="d-flex justify-content-between mt-5 small text-muted">
+    <span>Received by: {{ p.recorded_by.get_full_name|default:p.recorded_by.username|default:"-" }}</span>
+    <span>Signature: ____________________</span>
+  </div>
+</div></div>
+{% endblock %}

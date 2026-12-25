@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load money %}
+{% block title %}Payments{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Payments</h1>
+<form class="row g-2 align-items-end mb-3" method="get">
+  <div class="col-auto"><label class="form-label small" for="start">From</label><input type="date" class="form-control" id="start" name="start" value="{{ start }}"></div>
+  <div class="col-auto"><label class="form-label small" for="end">To</label><input type="date" class="form-control" id="end" name="end" value="{{ end }}"></div>
+  <div class="col-auto"><label class="form-label small" for="method">Method</label><select class="form-select" id="method" name="method"><option value="">All</option>{% for v, l in methods %}<option value="{{ v }}" {% if v == method %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn btn-primary">Filter</button></div>
+  <div class="col-auto"><button class="btn btn-outline-secondary" name="export" value="csv">Download CSV</button></div>
+</form>
+<div class="card shadow-sm"><div class="card-body">
+<p class="mb-2"><strong>{{ count }}</strong> payment{{ count|pluralize }} · total <strong>{{ total|money }}</strong>{% if count > 500 %} <span class="text-muted">(showing latest 500)</span>{% endif %}</p>
+<div class="table-responsive"><table class="table table-sm table-hover">
+<thead><tr><th>Receipt</th><th>Date</th><th>Learner</th><th>Class</th><th>Term</th><th>Method</th><th>Reference</th><th class="text-end">Amount</th></tr></thead>
+<tbody>{% for p in payments %}
+<tr><td><a href="{% url 'receipt' p.pk %}">{{ p.receipt_number }}</a></td><td>{{ p.paid_on|date:"j M Y" }}</td>
+<td><a href="{% url 'student_detail' p.student.pk %}">{{ p.student.full_name }}</a></td><td>{{ p.student.classroom }}</td><td>{{ p.term }}</td>
+<td>{{ p.get_method_display }}</td><td>{{ p.reference }}</td><td class="text-end">{{ p.amount|money }}</td></tr>
+{% empty %}<tr><td colspan="8" class="text-muted">No payments match.</td></tr>{% endfor %}</tbody></table></div>
+</div></div>
+{% endblock %}

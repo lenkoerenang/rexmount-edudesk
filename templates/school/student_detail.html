@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% load money %}
+{% block title %}{{ student.full_name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-0">{{ student.full_name }}{% if not student.is_active %} <span class="badge text-bg-secondary">left school</span>{% endif %}</h1>
+    <div class="text-muted">{{ student.student_number }} · {{ student.classroom }}{% if student.guardian_name %} · Guardian: {{ student.guardian_name }}{% endif %}{% if student.guardian_phone %} ({{ student.guardian_phone }}){% endif %}</div>
+  </div>
+  <div class="d-flex gap-2 no-print">
+    {% if perms.school.change_student %}<a class="btn btn-outline-secondary" href="{% url 'student_update' student.pk %}">Edit</a>{% endif %}
+    <button class="btn btn-outline-secondary" onclick="window.print()">Print statement</button>
+    {% if perms.fees.add_payment %}<a class="btn btn-accent" href="{% url 'payment_create_for' student.pk %}">+ Record payment</a>{% endif %}
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-4"><div class="card stat shadow-sm"><div class="card-body"><div class="small text-muted">Charged {{ year }}</div><div class="value">{{ statement.charged|money }}</div></div></div></div>
+  <div class="col-4"><div class="card stat shadow-sm"><div class="card-body"><div class="small text-muted">Paid</div><div class="value">{{ statement.paid|money }}</div></div></div></div>
+  <div class="col-4"><div class="card stat shadow-sm"><div class="card-body"><div class="small text-muted">Balance</div><div class="value {% if statement.balance > 0 %}owing{% elif statement.balance < 0 %}credit{% endif %}">{{ statement.balance|money }}</div></div></div></div>
+</div>
+
+<div class="card shadow-sm mb-3"><div class="card-body">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0">Statement</h2>
+    {% if years|length > 1 %}<form method="get" class="no-print"><select class="form-select form-select-sm" name="year" onchange="this.form.submit()" aria-label="Year">{% for y in years %}<option value="{{ y.pk }}" {% if y.pk == year.pk %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></form>{% endif %}
+  </div>
+  <div class="table-responsive"><table class="table table-sm">
+    <thead><tr><th>Term</th><th>Fees</th><th class="text-end">Charged</th><th class="text-end">Paid</th><th class="text-end">Balance</th></tr></thead>
+    <tbody>{% for line in statement.lines %}
+      <tr><td>{{ line.term }}</td><td class="small text-muted">{% for i in line.items %}{{ i.description }} {{ i.amount|money }}{% if not forloop.last %}, {% endif %}{% empty %}No fees set{% endfor %}</td>
+      <td class="text-end">{{ line.charged|money }}</td><td class="text-end">{{ line.paid|money }}</td>
+      <td class="text-end {% if line.balance > 0 %}owing{% elif line.balance < 0 %}credit{% endif %}">{{ line.balance|money }}</td></tr>
+    {% empty %}<tr><td colspan="5" class="text-muted">No terms have started in {{ year }} yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div></div>
+
+<div class="card shadow-sm"><div class="card-body">
+  <h2 class="h5">Payments</h2>
+  <div class="table-responsive"><table class="table table-sm">
+    <thead><tr><th>Receipt</th><th>Date</th><th>Term</th><th>Method</th><th>Reference</th><th>Recorded by</th><th class="text-end">Amount</th></tr></thead>
+    <tbody>{% for p in payments %}
+      <tr><td><a href="{% url 'receipt' p.pk %}">{{ p.receipt_number }}</a></td><td>{{ p.paid_on|date:"j M Y" }}</td><td>{{ p.term }}</td><td>{{ p.get_method_display }}</td><td>{{ p.reference }}</td><td>{{ p.recorded_by.username|default:"-" }}</td><td class="text-end">{{ p.amount|money }}</td></tr>
+    {% empty %}<tr><td colspan="7" class="text-muted">No payments in {{ year }}.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div></div>
+{% endblock %}

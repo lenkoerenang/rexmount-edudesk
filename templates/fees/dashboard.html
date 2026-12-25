@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% load money %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+  <div>
+    <h1 class="h3 mb-0">{{ school.name|default:"Dashboard" }}</h1>
+    <div class="text-muted">{% if term %}{{ term }} · {{ term.start_date|date:"j M" }} to {{ term.end_date|date:"j M Y" }}{% else %}No current term set. <a href="{% url 'admin:school_term_changelist' %}">Set one up</a>{% endif %}</div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="card stat shadow-sm"><div class="card-body">
+    <div class="text-muted small">Expected this term</div><div class="value">{{ expected|money }}</div>
+    <div class="small text-muted">{{ learners }} active learners</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card stat shadow-sm"><div class="card-body">
+    <div class="text-muted small">Collected this term</div><div class="value">{{ collected|money }}</div>
+    <div class="progress mt-2" style="height:6px" role="progressbar" aria-label="Collection rate" aria-valuenow="{{ rate }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width:{{ rate }}%; background:var(--yellow)"></div></div>
+    <div class="small text-muted">{{ rate }}% of expected</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card stat shadow-sm"><div class="card-body">
+    <div class="text-muted small">Still to collect this term</div><div class="value">{{ outstanding_term|money }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card stat shadow-sm"><div class="card-body">
+    <div class="text-muted small">Learners owing ({{ year }})</div><div class="value">{{ owing_count }}</div>
+    <div class="small"><a href="{% url 'arrears' %}">{{ owing_total|money }} in arrears →</a></div></div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card shadow-sm"><div class="card-body">
+    <div class="d-flex justify-content-between"><h2 class="h5">Recent payments</h2><a href="{% url 'payment_list' %}" class="small">All payments</a></div>
+    <div class="table-responsive"><table class="table table-sm mb-0">
+      <thead><tr><th>Receipt</th><th>Date</th><th>Learner</th><th>Method</th><th class="text-end">Amount</th></tr></thead>
+      <tbody>
+      {% for p in recent %}
+        <tr><td><a href="{% url 'receipt' p.pk %}">{{ p.receipt_number }}</a></td><td>{{ p.paid_on|date:"j M" }}</td>
+        <td><a href="{% url 'student_detail' p.student.pk %}">{{ p.student.full_name }}</a></td><td>{{ p.get_method_display }}</td><td class="text-end">{{ p.amount|money }}</td></tr>
+      {% empty %}<tr><td colspan="5" class="text-muted">No payments yet.</td></tr>{% endfor %}
+      </tbody></table></div>
+  </div></div></div>
+  <div class="col-lg-4"><div class="card shadow-sm"><div class="card-body">
+    <h2 class="h5">This term by method</h2>
+    <ul class="list-group list-group-flush">
+      {% for m in by_method %}<li class="list-group-item d-flex justify-content-between px-0"><span>{{ m.name }} <span class="text-muted small">({{ m.n }})</span></span><strong>{{ m.total|money }}</strong></li>
+      {% empty %}<li class="list-group-item px-0 text-muted">Nothing yet.</li>{% endfor %}
+    </ul>
+  </div></div></div>
+</div>
+{% endblock %}
