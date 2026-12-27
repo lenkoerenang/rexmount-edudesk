@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
+from academics import views as academics_views
 from fees import views as fees_views
 from school import views as school_views
 
@@ -23,5 +24,10 @@ urlpatterns = [
     path("payments/new/", fees_views.payment_create, name="payment_create"),
     path("payments/<int:pk>/receipt/", fees_views.receipt, name="receipt"),
     path("arrears/", fees_views.arrears, name="arrears"),
+    path("teaching/", academics_views.my_classes, name="my_classes"),
+    path("teaching/class/<int:pk>/", academics_views.class_detail, name="class_detail"),
+    path("teaching/class/<int:pk>/assessment/new/", academics_views.assessment_create, name="assessment_create"),
+    path("teaching/class/<int:pk>/assignment/new/", academics_views.homework_create, name="homework_create"),
+    path("teaching/assessment/<int:pk>/marks/", academics_views.marks_entry, name="marks_entry"),
     path("admin/", admin.site.urls),
 ]

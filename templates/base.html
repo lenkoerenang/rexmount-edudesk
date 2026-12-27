@@ -33,10 +33,15 @@ body { background:#F5F6F8; }
     <button class="navbar-toggler bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>
     <div class="collapse navbar-collapse" id="nav">
       <ul class="navbar-nav me-auto">
+        {% if perms.fees.view_payment %}
         <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">Dashboard</a></li>
         <li class="nav-item"><a class="nav-link {% if 'student' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'student_list' %}">Learners</a></li>
         <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'payment_list' %}active{% endif %}" href="{% url 'payment_list' %}">Payments</a></li>
         <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'arrears' %}active{% endif %}" href="{% url 'arrears' %}">Arrears</a></li>
+        {% endif %}
+        {% if perms.academics.view_assessment %}
+        <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name in 'my_classes class_detail assessment_create marks_entry homework_create' %}active{% endif %}" href="{% url 'my_classes' %}">Teaching</a></li>
+        {% endif %}
         {% if user.is_staff %}<li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}">Setup</a></li>{% endif %}
       </ul>
       {% if perms.fees.add_payment %}<a class="btn btn-accent btn-sm me-3" href="{% url 'payment_create' %}">+ Record payment</a>{% endif %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}My classes{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+  <div>
+    <h1 class="h3 mb-0">My classes</h1>
+    <div class="text-muted">{% if term %}{{ term }} · {% endif %}{{ rows|length }} class{{ rows|length|pluralize:"es" }}, {{ total_learners }} learner{{ total_learners|pluralize }}</div>
+  </div>
+</div>
+<div class="row g-3 mb-4">
+{% for r in rows %}
+  <div class="col-md-6 col-lg-4"><div class="card stat shadow-sm h-100"><div class="card-body d-flex flex-column">
+    <div class="d-flex justify-content-between align-items-start">
+      <h2 class="h4 mb-1"><a class="stretched-link text-decoration-none" style="color:var(--navy)" href="{% url 'class_detail' r.classroom.pk %}">{{ r.classroom }}</a></h2>
+      <span class="badge text-bg-light">{{ r.learners }} learner{{ r.learners|pluralize }}</span>
+    </div>
+    <div class="text-muted small mb-3">{% for s in r.subjects %}{{ s }}{% if not forloop.last %}, {% endif %}{% empty %}No subjects assigned yet{% endfor %}</div>
+    <div class="mt-auto"><span class="text-muted small">Class average this term</span>
+      <div class="value">{% if r.average is not None %}{{ r.average }}%{% else %}<span class="text-muted fs-6">No marks yet</span>{% endif %}</div></div>
+  </div></div></div>
+{% empty %}
+  <div class="col-12"><div class="alert alert-info">You haven't been assigned any classes yet. Ask the school admin to add you under <strong>Setup → Teaching assignments</strong>.</div></div>
+{% endfor %}
+</div>
+<div class="card shadow-sm"><div class="card-body">
+  <h2 class="h5">Recent assignments</h2>
+  <div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Assignment</th><th>Class</th><th>Subject</th><th>Due</th><th class="text-end">Parents emailed</th></tr></thead>
+    <tbody>{% for h in homework %}
+      <tr><td>{{ h.title }}</td><td>{{ h.classroom }}</td><td>{{ h.subject }}</td><td>{{ h.due_date|date:"D j M" }}</td><td class="text-end">{{ h.parents_notified }}</td></tr>
+    {% empty %}<tr><td colspan="5" class="text-muted">No assignments yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div></div>
+{% endblock %}

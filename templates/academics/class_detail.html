@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ classroom }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <a href="{% url 'my_classes' %}" class="small no-print">← My classes</a>
+    <h1 class="h3 mb-0">{{ classroom }}</h1>
+    <div class="text-muted">{{ rows|length }} learner{{ rows|length|pluralize }}{% if classroom.class_teacher %} · Class teacher: {{ classroom.class_teacher }}{% endif %}{% if term %} · Averages for {{ term }}{% endif %}</div>
+  </div>
+  <div class="d-flex gap-2 no-print">
+    {% if perms.academics.add_assessment %}<a class="btn btn-outline-primary" href="{% url 'assessment_create' classroom.pk %}">+ New test / marks</a>{% endif %}
+    {% if perms.academics.add_homework %}<a class="btn btn-accent" href="{% url 'homework_create' classroom.pk %}">+ Give assignment</a>{% endif %}
+  </div>
+</div>
+
+<div class="card shadow-sm mb-3"><div class="card-body">
+  <h2 class="h5">Learner performance</h2>
+  <div class="table-responsive"><table class="table table-sm table-hover">
+    <thead><tr><th>#</th><th>Learner</th>{% for s in subjects %}<th class="text-end">{{ s }}</th>{% endfor %}<th class="text-end">Average</th><th class="text-end">Position</th><th>Parent email</th></tr></thead>
+    <tbody>{% for r in rows %}
+      <tr><td class="text-muted">{{ forloop.counter }}</td><td>{{ r.student.full_name }} <span class="text-muted small">{{ r.student.student_number }}</span></td>
+      {% for v in r.by_subject %}<td class="text-end">{% if v is not None %}{{ v }}%{% else %}<span class="text-muted">-</span>{% endif %}</td>{% endfor %}
+      <td class="text-end fw-semibold {% if r.overall is not None and r.overall < 50 %}owing{% endif %}">{% if r.overall is not None %}{{ r.overall }}%{% else %}<span class="text-muted">-</span>{% endif %}</td>
+      <td class="text-end">{{ r.position|default:"-" }}</td>
+      <td class="small">{% if r.student.guardian_email %}{{ r.student.guardian_email }}{% else %}<span class="text-muted">none</span>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="6" class="text-muted">No learners in this class.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="small text-muted mb-0">Averages below 50% are shown in red. {{ with_email }} of {{ rows|length }} learners have a parent email for assignment notices.</p>
+</div></div>
+
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-body">
+    <h2 class="h5">Tests and marks</h2>
+    <table class="table table-sm mb-0"><thead><tr><th>Assessment</th><th>Subject</th><th>Date</th><th></th></tr></thead><tbody>
+    {% for a in assessments %}<tr><td>{{ a.title }} <span class="text-muted small">/ {{ a.max_mark|floatformat:"-1" }}</span></td><td>{{ a.subject }}</td><td>{{ a.date|date:"j M" }}</td>
+      <td class="text-end">{% if perms.academics.add_mark %}<a class="btn btn-sm btn-outline-primary" href="{% url 'marks_entry' a.pk %}">Marks</a>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="4" class="text-muted">No tests yet.</td></tr>{% endfor %}
+    </tbody></table>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-body">
+    <h2 class="h5">Assignments</h2>
+    <table class="table table-sm mb-0"><thead><tr><th>Assignment</th><th>Subject</th><th>Due</th><th class="text-end">Emailed</th></tr></thead><tbody>
+    {% for h in homework %}<tr><td>{{ h.title }}</td><td>{{ h.subject }}</td><td>{{ h.due_date|date:"D j M" }}</td><td class="text-end">{{ h.parents_notified }}</td></tr>
+    {% empty %}<tr><td colspan="4" class="text-muted">No assignments yet.</td></tr>{% endfor %}
+    </tbody></table>
+  </div></div></div>
+</div>
+{% endblock %}

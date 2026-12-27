@@ -2,7 +2,7 @@
 
     python manage.py seed_demo
 
-Creates users `admin` and `bursar` (password: demo12345). Never run this on a
+Creates users `admin`, `bursar` and `teacher` (password: demo12345). Never run this on a
 real school's database.
 """
 import random
@@ -72,6 +72,7 @@ class Command(BaseCommand):
 
         if Student.objects.exists():
             self.stdout.write("Learners already exist; skipping learners and payments.")
+            self.seed_academics(today, current)
             return
         n = 0
         for classroom in ClassRoom.objects.select_related("grade"):
@@ -97,4 +98,45 @@ class Command(BaseCommand):
                     paid_on = min(t.start_date + timedelta(days=random.randint(0, 25)), today)
                     Payment.objects.create(student=s, term=t, amount=amount, paid_on=paid_on, method=method,
                                            reference=ref, recorded_by=bursar)
-        self.stdout.write(self.style.SUCCESS(f"Demo school ready: {n} learners. Log in as admin or bursar / demo12345"))
+        self.seed_academics(today, current)
+        self.stdout.write(self.style.SUCCESS(f"Demo school ready: {n} learners. Log in as admin, bursar or teacher / demo12345"))
+
+    def seed_academics(self, today, term):
+        from academics.models import Assessment, Homework, Mark, Subject, TeachingAssignment
+        from academics.services import notify_parents_of_homework
+
+        subjects = {}
+        for name, code in [("English", "ENG"), ("Mathematics", "MAT"), ("Sesotho", "SES"),
+                           ("Science", "SCI"), ("Social Studies", "SOC")]:
+            subjects[name], _ = Subject.objects.get_or_create(name=name, defaults={"code": code})
+        teacher, created = User.objects.get_or_create(
+            username="teacher", defaults={"first_name": "Mme Palesa", "last_name": "Thamae"})
+        if created:
+            teacher.set_password("demo12345"); teacher.save()
+        teacher.groups.add(Group.objects.get(name="Teacher"))
+        classes = list(ClassRoom.objects.filter(grade__order__in=[4, 5]).select_related("grade"))
+        for c in classes:
+            for subj in ("Mathematics", "Science"):
+                TeachingAssignment.objects.get_or_create(teacher=teacher, classroom=c, subject=subjects[subj])
+        # Demo parent emails use example.com, a domain reserved for examples: nothing real is emailed.
+        for s in Student.objects.filter(guardian_email=""):
+            s.guardian_email = f"parent.{s.student_number.lower()}@example.com"
+            s.save(update_fields=["guardian_email"])
+        if Assessment.objects.exists():
+            return
+        for c in classes:
+            learners = list(c.students.filter(is_active=True))
+            ability = {s.pk: random.uniform(0.45, 0.95) for s in learners}
+            for subj, tests in (("Mathematics", [("Maths test 1", 50), ("Maths test 2", 50)]),
+                                ("Science", [("Science quiz", 20)])):
+                for i, (title, out_of) in enumerate(tests):
+                    a = Assessment.objects.create(classroom=c, subject=subjects[subj], term=term, title=title,
+                                                  max_mark=out_of, date=min(term.start_date + timedelta(days=14 + 21 * i), today),
+                                                  created_by=teacher)
+                    for s in learners:
+                        score = max(0, min(out_of, round(out_of * random.gauss(ability[s.pk], 0.08))))
+                        Mark.objects.create(assessment=a, student=s, score=Decimal(score))
+            hw = Homework.objects.create(classroom=c, subject=subjects["Mathematics"], title="Fractions worksheet, questions 1 to 10",
+                                         instructions="Show all working. Bring the worksheet on the due date.",
+                                         due_date=today + timedelta(days=3), created_by=teacher)
+            notify_parents_of_homework(hw)

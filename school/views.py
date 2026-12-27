@@ -12,6 +12,7 @@ from .models import AcademicYear, ClassRoom, Student
 
 
 @login_required
+@permission_required("fees.view_payment", raise_exception=True)
 def student_list(request):
     year = AcademicYear.current()
     students = Student.objects.select_related("classroom__grade")
@@ -54,6 +55,7 @@ def student_list(request):
 
 
 @login_required
+@permission_required("fees.view_payment", raise_exception=True)
 def student_detail(request, pk):
     student = get_object_or_404(Student.objects.select_related("classroom__grade"), pk=pk)
     years = AcademicYear.objects.all()

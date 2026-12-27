@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Give assignment · {{ classroom }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-7">
+<a href="{% url 'class_detail' classroom.pk %}" class="small">← {{ classroom }}</a>
+<h1 class="h3 mb-3">Give an assignment to {{ classroom }}</h1>
+<div class="alert alert-info">When you save, an email goes to the parents of <strong>{{ with_email }}</strong> of {{ learners }} learners (those with a parent email on file), so they can remind their children.</div>
+<div class="card shadow-sm"><div class="card-body">
+<form method="post" novalidate>{% csrf_token %}
+  <div class="row">
+    <div class="col-md-6">{% include "_field.html" with field=form.subject %}</div>
+    <div class="col-md-6">{% include "_field.html" with field=form.due_date %}</div>
+    <div class="col-12">{% include "_field.html" with field=form.title %}</div>
+    <div class="col-12">{% include "_field.html" with field=form.instructions %}</div>
+  </div>
+  <button class="btn btn-accent">Save and notify parents</button>
+</form>
+</div></div></div></div>
+{% endblock %}

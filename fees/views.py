@@ -4,6 +4,7 @@ from datetime import date
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.db.models import Count, Sum
+from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -23,6 +24,10 @@ def _parse_date(value):
 
 @login_required
 def dashboard(request):
+    if not request.user.has_perm("fees.view_payment"):
+        if request.user.has_perm("academics.view_assessment"):
+            return redirect("my_classes")
+        raise PermissionDenied
     term = Term.current()
     year = AcademicYear.current()
     students = list(Student.objects.filter(is_active=True).select_related("classroom__grade"))
@@ -72,6 +77,7 @@ def payment_create(request, student_pk=None):
 
 
 @login_required
+@permission_required("fees.view_payment", raise_exception=True)
 def receipt(request, pk):
     payment = get_object_or_404(
         Payment.objects.select_related("student__classroom__grade", "term__year", "recorded_by"), pk=pk
@@ -81,6 +87,7 @@ def receipt(request, pk):
 
 
 @login_required
+@permission_required("fees.view_payment", raise_exception=True)
 def payment_list(request):
     payments = Payment.objects.select_related("student__classroom__grade", "term", "recorded_by")
     start = _parse_date(request.GET.get("start"))
@@ -122,6 +129,7 @@ def payment_list(request):
 
 
 @login_required
+@permission_required("fees.view_payment", raise_exception=True)
 def arrears(request):
     year = AcademicYear.current()
     class_id = request.GET.get("class", "")
